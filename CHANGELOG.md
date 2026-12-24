@@ -15,6 +15,8 @@
 
 ### Weather data and exports
 
+- Clarify simplified weighted month selection and the clear-sky infrared
+  estimate in EPW exports. Weather calculations are unchanged.
 - Support Chinese city queries and preserve Chinese characters in example EPW filenames.
 - Tool results include source and license credits in `attribution`. Both EPW
   tools preserve them in `COMMENTS 2`. Climate projections identify `models`.
