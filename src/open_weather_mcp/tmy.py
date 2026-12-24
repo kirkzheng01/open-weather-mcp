@@ -1,18 +1,11 @@
 """Typical Meteorological Year (TMY) month selection.
 
-A TMY file is not one real year: for each calendar month it takes the
-most *typical* occurrence of that month from a multi-year record, then
-concatenates the twelve chosen months into one 8760-hour year. That is
-what building-energy codes and "typical annual energy" studies expect,
-whereas an actual-year EPW (see ``export_epw_weather``) preserves one
-real year's heat waves and cold snaps.
-
-Selection follows the Sandia method used for TMY3: for each calendar
-month, every candidate month is scored with the Finkelstein-Schafer
-statistic -- the mean absolute difference between the candidate month's
-cumulative distribution function (CDF) and the long-term CDF for that
-calendar month -- computed over daily indices and combined with the
-Sandia weights (solar radiation carries half the total weight):
+This simplified weighted Finkelstein-Schafer (FS) procedure assembles
+12 ERA5 grid-cell months into an 8760-hour year. For each daily index
+we compare the candidate empirical CDF with the pooled empirical CDF
+for that calendar month. The FS score averages absolute differences
+at the pooled sample values, counting repeated values. The project
+uses these weights out of 24:
 
 ===========================  ======
 daily index                  weight
@@ -26,11 +19,8 @@ global horizontal solar      12
 The candidate with the lowest weighted score wins the month. Each scoring
 index must cover every day of a candidate month.
 
-Known simplifications versus an official TMY3 file: the source here is
-ERA5 reanalysis on a grid cell, not a quality-controlled station record,
-and month boundaries are not smoothed. Treat the result as a defensible
-typical year for a site with no TMY station, not as a code-compliance
-weather file where a jurisdiction prescribes one.
+The earliest year wins exact ties. Selection omits persistence screening
+and month-boundary smoothing. Use the prescribed file for compliance.
 """
 from __future__ import annotations
 
@@ -42,7 +32,12 @@ from typing import Any
 
 from .epw import epw_day_hour
 
-# (hourly variable, daily aggregation) -> Sandia weight (of 24 total).
+TMY_METHOD = (
+    "Simplified weighted Finkelstein-Schafer selection. "
+    "No persistence screening or month-boundary smoothing."
+)
+
+# (hourly variable, daily aggregation) -> project weight (of 24 total).
 INDEX_WEIGHTS: dict[tuple[str, str], float] = {
     ("temperature_2m", "max"): 1.0,
     ("temperature_2m", "min"): 1.0,

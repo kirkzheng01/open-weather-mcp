@@ -131,6 +131,10 @@ def test_export_tmy_tool_writes_epw(monkeypatch, tmp_path):
     lines = output.read_text(encoding="utf-8").splitlines()
     assert len(lines) == 8 + 8760
     assert "TMY typical meteorological year" in lines[5]
+    for summary in (lines[5], result["note"]):
+        assert "Simplified weighted Finkelstein-Schafer" in summary
+        assert "No persistence screening or month-boundary smoothing" in summary
+    assert "clear-sky" in lines[6] and "clear-sky" in result["note"]
     assert "source years Jan-Dec: 2022,2022" in lines[5]
     assert result["attribution"] in lines[6]
     assert "Copernicus" in lines[6] and "CC BY 4.0" in lines[6]
@@ -188,3 +192,19 @@ def test_istanbul_tmy_uses_one_offset_across_reform(monkeypatch):
     assert result["offset_year"] == 2017
     assert result["utc_offset_seconds"] == 10800
     assert result["header"][0].split(",")[8] == "3.0"
+
+
+def test_documented_daily_index_weights():
+    from open_weather_mcp.tmy import INDEX_WEIGHTS
+
+    totals = {}
+    for (variable, aggregation), weight in INDEX_WEIGHTS.items():
+        totals[variable] = totals.get(variable, 0) + weight
+    assert totals == {"temperature_2m": 4, "dew_point_2m": 4,
+                      "wind_speed_10m": 4, "shortwave_radiation": 12}
+    assert INDEX_WEIGHTS[("shortwave_radiation", "total")] == 12
+
+
+def test_exact_ties_prefer_earlier_year():
+    selected = select_typical_months(synthetic_years({2023: 0.0, 2022: 0.0}))
+    assert [entry["source_year"] for entry in selected] == [2022] * 12

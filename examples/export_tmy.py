@@ -6,17 +6,14 @@ Usage:
     PYTHONPATH=src python3 examples/export_tmy.py "Phoenix, AZ" 2011 2020
     PYTHONPATH=src python3 examples/export_tmy.py "Shanghai" 2011 2020 shanghai-tmy.epw
 
-With no years given, the record is the last ten complete years. The
-most typical occurrence of each calendar month in the record is
-selected with the Sandia Finkelstein-Schafer method (the TMY3
-approach) and concatenated into one 8760-hour EPW ready to load in
-EnergyPlus / OpenStudio / DesignBuilder. The source year chosen for
-each month is printed and recorded in the file header.
+The default record covers the last ten complete years of ERA5 grid data.
+Simplified weighted Finkelstein-Schafer scoring selects the lowest-scoring
+candidate for each calendar month. The 8760-hour EPW joins the months
+without persistence screening or boundary smoothing. Each source year
+appears in the console output and file header.
 
-This is ERA5 grid-cell data, not a station TMY: use it for typical
-annual energy where no TMY station exists, not where a jurisdiction
-prescribes a specific compliance weather file. For a specific actual
-year instead, see examples/export_epw.py.
+Use the prescribed file for compliance. For a specific historical year,
+see examples/export_epw.py.
 """
 from __future__ import annotations
 

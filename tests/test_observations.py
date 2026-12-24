@@ -98,3 +98,28 @@ def test_invalid_temperature_cannot_enter_degree_days(day):
     day["temperature_2m"][0] = float("inf")
     with pytest.raises(ValueError, match="temperature_2m"):
         tools.get_simulation_weather(ARGS)
+
+
+def test_clear_sky_estimate_is_independent_of_cloud_cover():
+    hourly = {"time": ["2023-01-01T01:00", "2023-01-01T02:00"],
+              "temperature_2m": [20, 20], "dew_point_2m": [10, 10],
+              "cloud_cover": [0, 100]}
+    text = build_epw(hourly, city="Test", latitude=0, longitude=0, elevation_m=0,
+                     timezone_offset=0, source="test")
+    lines = text.splitlines()
+    assert "Clark and Allen clear-sky" in lines[6]
+    assert "without cloud correction" in lines[6]
+    rows = [line.split(",") for line in lines[8:]]
+    assert [row[22] for row in rows] == ["0", "10"]
+    # Clark and Allen at 293.15 K dry bulb and 283.15 K dew point gives
+    # 341.23 W/m², reported as 341 Wh/m² for a one-hour interval.
+    assert [row[12] for row in rows] == ["341", "341"]
+
+
+@pytest.mark.parametrize("name", ["export_epw_weather", "export_tmy_epw_weather"])
+def test_export_descriptions_disclose_limits(name):
+    description = next(tool["description"] for tool in tools.TOOLS if tool["name"] == name)
+    assert "clear-sky" in description and "without cloud correction" in description
+    if name == "export_tmy_epw_weather":
+        assert "Simplified weighted Finkelstein-Schafer" in description
+        assert "No persistence screening" in description

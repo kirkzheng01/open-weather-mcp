@@ -5,14 +5,19 @@ DesignBuilder, IES-VE and most building-energy simulation tools:
 8 header lines followed by one 35-field CSV row per hour (8760 rows for a
 common year, 8784 for a leap year). Hour is labelled 1-24 as the end of the interval.
 
-Fields Open-Meteo does not provide (illuminance, ceiling height, snow, ...)
-are filled with the EPW missing-value codes, which simulators accept.
+Illuminance, ceiling height and snow depth use EPW missing-value codes.
+Horizontal infrared is derived from dry-bulb and dew-point temperatures.
 """
 from __future__ import annotations
 
 import math
 from datetime import datetime, timedelta
 from typing import Any
+
+INFRARED_NOTE = (
+    "Horizontal infrared uses a Clark and Allen clear-sky estimate "
+    "without cloud correction. Missing dry bulb or dew point gives 9999."
+)
 
 MISSING = {
     "temp": 99.9, "rh": 999, "pressure": 999999, "radiation": 9999,
@@ -60,7 +65,7 @@ def build_epw(hourly: dict[str, list], *, city: str, latitude: float, longitude:
         "GROUND TEMPERATURES,0",
         "HOLIDAYS/DAYLIGHT SAVINGS,No,0,0,0",
         f"COMMENTS 1,{comment}",
-        ("COMMENTS 2,Fields without a source use EPW missing-value codes. " + attribution).rstrip(),
+        f"COMMENTS 2,{INFRARED_NOTE} Fields without a source use EPW missing-value codes. {attribution}".rstrip(),
     ]
     if times:
         # Timestamps are end-of-interval labels: a full year runs

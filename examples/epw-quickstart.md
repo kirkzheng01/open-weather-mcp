@@ -51,16 +51,12 @@ the right choice for:
 - checking how a design would have performed in a specific extreme year,
 - sites with no TMY station nearby.
 
-It is **not** a TMY (typical meteorological year) file. For "typical"
-annual energy, `export_tmy_epw_weather` builds one: it selects the most
-typical occurrence of each calendar month from a multi-year ERA5 record
-(default the last ten complete years) with the Sandia
-Finkelstein–Schafer method and concatenates them into a single
-8760-hour EPW, reporting the source year chosen for each month. That
-is ERA5 grid-cell data, not a station TMY — for code compliance, use
-your jurisdiction's prescribed TMY/AMY file where one exists, or
-generate several actual years here and report the spread, which is
-often more honest than a single typical year.
+For typical annual energy, `export_tmy_epw_weather` uses simplified
+weighted Finkelstein–Schafer scoring on ERA5 grid data (defaulting to the
+last ten complete years). The lowest score for each calendar month wins.
+The 8,760-hour EPW records the source years. Selection skips persistence
+screening and joins months without smoothing. For compliance, use the
+weather file your jurisdiction prescribes.
 
 ## 4. What's inside (and what isn't)
 
@@ -68,8 +64,9 @@ Populated from ERA5: dry-bulb, dew point, relative humidity, station
 pressure, global/direct-normal/diffuse solar, wind direction and speed,
 total sky cover, liquid precipitation depth. Horizontal infrared is
 estimated from dry-bulb and dew-point temperatures using Clark and Allen
-clear-sky emissivity. If either input is missing, the infrared field is 9999. Fields
+clear-sky emissivity without cloud correction. Cloudy hours may therefore
+have too little downward infrared radiation. If either input is missing,
+field 13 is 9999. Fields
 Open-Meteo does not provide — illuminance, ceiling height, snow,
-aerosol optical depth — carry the standard EPW missing-value codes,
-which simulators accept. Hours are labelled 1–24 as the end of the
+aerosol optical depth — carry the standard EPW missing-value codes. Hours are labelled 1–24 as the end of the
 interval, per the EPW spec.

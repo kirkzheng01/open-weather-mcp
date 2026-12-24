@@ -31,7 +31,7 @@ solar analysis, or just "do I need a jacket".
 | `get_historical_weather` | ERA5 reanalysis for a date range (daily or hourly) |
 | `get_simulation_weather` | Hourly dry-bulb, humidity, dew point, wind, pressure, global/direct/diffuse solar, precipitation, cloud cover + heating/cooling degree-days |
 | `export_epw_weather` | A ready-to-load **EPW** file (8760 h, or 8784 h in leap years) for EnergyPlus / OpenStudio / DesignBuilder |
-| `export_tmy_epw_weather` | A **TMY** typical-year EPW: most typical month of each calendar month selected from a multi-year ERA5 record (Sandia Finkelstein–Schafer method) |
+| `export_tmy_epw_weather` | Typical-year EPW assembled from ERA5 months by simplified weighted Finkelstein–Schafer scoring |
 | `get_climate_projection` | Downscaled CMIP6 daily data (1950–2050) for future-climate analysis |
 
 `get_simulation_weather` is the energy-simulation workhorse: give it a site
@@ -39,22 +39,27 @@ and a date range and it returns the hourly series an EnergyPlus/OpenStudio
 model needs, plus degree-days at your chosen base temperatures for quick
 HVAC sanity checks.
 
-`export_epw_weather` goes one step further and writes the industry-standard
-**EPW** file itself — 8 header lines + 35-field hourly rows — from explicit Open-Meteo `models=era5`
-requests for historical years, so an agent can hand simulation
-software a weather file for a site that has no TMY station nearby.
-(Actual-year data, not a TMY typical year; fields Open-Meteo lacks use
-EPW missing-value codes.)
+`export_epw_weather` writes actual-year data (`models=era5`) to an **EPW** file with
+eight header lines and 35 fields per hourly row.
 
-`export_tmy_epw_weather` builds the typical year instead: from a
-multi-year ERA5 record (default the last ten complete years) it selects
-the most typical occurrence of each calendar month using the Sandia
-Finkelstein–Schafer statistic over daily dry-bulb, dew-point, wind and
-solar indices — the TMY3 method, with solar carrying half the weight —
-and concatenates them into one 8760-hour EPW. The source year chosen
-for each month is reported in the result and recorded in the file
-header. It is ERA5 grid-cell data, not a station TMY, so prefer a
-prescribed compliance weather file where your jurisdiction has one.
+`export_tmy_epw_weather` assembles an **8,760-hour typical year** from
+ERA5 grid data (defaulting to the last ten complete years). For each
+calendar month it compares daily distributions with the pool of eligible
+years using simplified weighted Finkelstein–Schafer scoring. Daily global
+horizontal irradiation accounts for 12 of 24 weight units. Dry-bulb
+temperature, dew point and wind speed each account for four. The lowest
+score wins, with the earliest year breaking exact ties. The result and file
+header identify each source year.
+
+This procedure omits TMY3 persistence screening and joins months without
+smoothing, so abrupt changes can occur at month boundaries. Use the
+prescribed weather file for compliance.
+
+**Horizontal infrared** in both exports (EPW field 13) is a clear-sky
+estimate derived from dry-bulb and dew-point temperatures using
+[Clark and Allen emissivity](https://bigladdersoftware.com/epx/docs/24-1/engineering-reference/climate-calculations.html).
+It omits cloud correction and can underestimate downward radiation under
+cloudy skies. A missing temperature yields the EPW missing code `9999`.
 
 ## Hourly simulation and archive timestamps
 

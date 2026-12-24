@@ -33,26 +33,26 @@
 | `get_historical_weather` | 指定日期范围的 ERA5 再分析数据（逐日或逐时） |
 | `get_simulation_weather` | 逐时干球温度、相对湿度、露点、风速风向、气压、总/直射/散射太阳辐射、降水、云量 + 采暖/制冷度日数 |
 | `export_epw_weather` | 可直接加载的 **EPW** 文件（平年 8760 小时，闰年 8784 小时），适用于 EnergyPlus / OpenStudio / DesignBuilder |
-| `export_tmy_epw_weather` | **TMY** 典型年 EPW：从多年 ERA5 记录中按 Sandia Finkelstein–Schafer 方法为每个日历月选出最典型的月份 |
+| `export_tmy_epw_weather` | 使用简化的加权 Finkelstein–Schafer 评分，从多年 ERA5 数据中逐月选取并拼接典型年 EPW |
 | `get_climate_projection` | 降尺度 CMIP6 逐日数据（1950–2050），用于未来气候分析 |
 
 `get_simulation_weather` 是建筑能耗模拟的主力工具：给出场地和日期范围，
 它返回 EnergyPlus/OpenStudio 模型需要的逐时序列，并按你选定的基准温度
 计算采暖/制冷度日数，方便快速核查 HVAC 负荷量级。
 
-`export_epw_weather` 更进一步，直接生成行业标准的 **EPW** 文件——
-8 行文件头 + 每行 35 个字段的逐时数据——数据来自明确指定 `models=era5` 的历史 ERA5
-再分析。这样即使场地附近没有 TMY 气象站，智能体也能给模拟软件提供
-可用的气象文件。（这是实际年份数据，不是 TMY 典型年；Open-Meteo
-没有的字段使用 EPW 缺失值代码填充。）
+`export_epw_weather` 将实际年份的 ERA5 再分析数据（`models=era5`）写入 **EPW** 文件，包含 8 行文件头，每小时一行、每行 35 个字段。
 
-`export_tmy_epw_weather` 则生成典型年：从多年 ERA5 记录（默认最近
-十个完整年份）中，用 Sandia Finkelstein–Schafer 统计量对逐日干球
-温度、露点、风速与太阳辐射指数评分——即 TMY3 方法，太阳辐射占
-一半权重——为每个日历月选出最典型的月份，拼成一个 8760 小时的
-EPW。每个月选中的来源年份会出现在返回结果中，也会写进文件头。
-这是 ERA5 网格数据，不是气象站 TMY；若当地法规指定了合规气象
-文件，应优先使用指定文件。
+`export_tmy_epw_weather` 默认使用最近十个完整年份的 ERA5 网格数据，拼成 **8,760 小时的典型年**。
+工具按日历月汇总合格年份的逐日数据，用简化的加权 Finkelstein–Schafer 评分比较各候选月与总体的分布。
+总权重为 24，水平面总太阳辐射日总量占 12，干球温度、露点和风速各占 4。
+每月选取得分最低的年份，精确同分时选较早的年份。返回结果和文件头均记录各月来源年份。
+
+此方法省略了 TMY3 的天气持续性筛选，拼接时也未平滑月份交界处的数据，跨月时可能出现突变。
+合规计算应使用主管部门指定的气象文件。
+
+两种 EPW 的**水平面红外辐射**（第 13 个字段）均为晴空估算值，依据干球温度、露点和
+[Clark 与 Allen 的晴空发射率公式](https://bigladdersoftware.com/epx/docs/24-1/engineering-reference/climate-calculations.html)
+计算。公式未做云量修正，多云时可能低估向下红外辐射。任一温度缺失时写入 EPW 缺失码 `9999`。
 
 ## 历史和模拟逐时时间戳
 
