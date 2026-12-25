@@ -25,7 +25,7 @@ def test_initialize_and_tools_list():
     assert names == [
         "geocode_location", "get_current_weather", "get_forecast",
         "get_historical_weather", "get_simulation_weather", "export_epw_weather",
-        "export_tmy_epw_weather", "get_climate_projection",
+        "export_tmy_epw_weather", "get_climate_projection", "download_tmy_epw",
     ]
 
 

@@ -10,7 +10,8 @@
 任何需要天气数据的智能体都能用：暖通空调（HVAC）选型、负荷估算、
 太阳能分析，或者只是判断"今天要不要穿外套"。
 
-- **数据源**：[Open-Meteo](https://open-meteo.com)——免费接口仅限非商业用途，有调用限额，无需密钥
+- **典型年下载**优先使用 Climate.OneBuilding，其次为 PVGIS，最后使用 ERA5 合成典型年。
+- **其他天气数据**：[Open-Meteo](https://open-meteo.com)——免费接口仅限非商业用途，有调用限额，无需密钥
   （预报、1940 年起的 ERA5 再分析存档、CMIP6 气候预测）。
 - **运行环境**：Python 3.10+，stdio 传输。Windows 安装时自动包含 `tzdata`。
 - **自然语言地点**：可传地名（`"San Jose, California"`、`"Shanghai"`、
@@ -33,6 +34,7 @@
 | `get_historical_weather` | 指定日期范围的 ERA5 再分析数据（逐日或逐时） |
 | `get_simulation_weather` | 逐时干球温度、相对湿度、露点、风速风向、气压、总/直射/散射太阳辐射、降水、云量 + 采暖/制冷度日数 |
 | `export_epw_weather` | 可直接加载的 **EPW** 文件（平年 8760 小时，闰年 8784 小时），适用于 EnergyPlus / OpenStudio / DesignBuilder |
+| `download_tmy_epw` | 按地点下载典型年文件，依次选择 OneBuilding 最近站点、PVGIS 坐标数据、ERA5 合成典型年 |
 | `export_tmy_epw_weather` | **TMY 风格**典型年 EPW：从多年 ERA5 记录中按简化的 Sandia 风格 Finkelstein–Schafer 排序为每个日历月选出最典型的月份（不是 TMY3） |
 | `get_climate_projection` | 降尺度 CMIP6 逐日数据（1950–2050），用于未来气候分析 |
 
@@ -45,6 +47,34 @@
 再分析。这样即使场地附近没有 TMY 气象站，智能体也能给模拟软件提供
 可用的气象文件。（这是实际年份数据，不是 TMY 典型年；Open-Meteo
 没有的字段使用 EPW 缺失值代码填充。）
+
+### 下载典型年文件
+
+调用 `download_tmy_epw`，指定文件名和地名或经纬度。
+
+```json
+{"location":"上海","output_path":"上海.epw","source":"auto"}
+```
+
+1. **onebuilding** 按球面距离从 [Climate.OneBuilding 区域目录](https://climate.onebuilding.org/sources/)
+   中查找 100 公里内最近的 TMYx 站点。距离相同时优先选择结束年份最新的有日期版本。
+   请结合海拔和地形判断站点代表性。
+2. **pvgis** 在附近没有合适站点时，向
+   [欧盟委员会 JRC PVGIS 5.3 API](https://joint-research-centre.ec.europa.eu/photovoltaic-geographical-information-system-pvgis/getting-started-pvgis/api-non-interactive-service_en)
+   发送经纬度，获取该坐标的典型年 EPW。
+3. **era5** 在 PVGIS 明确报告无覆盖时，使用最近十个完整年份的 ERA5 网格数据生成典型年，
+   标注为合成备选，适用下方 Open-Meteo 条款。自定义年份仍可用 `export_tmy_epw_weather`。
+
+指定上述任一来源即可关闭自动切换。网络故障、限流或文件异常会中止请求，可稍后重试或手动指定来源。
+结果包含来源、链接、查询坐标、切换原因，站点文件另附站号、距离和资料时段。
+地名由 Open-Meteo 解析。上述接口均无需密钥。
+
+仅按需保存原始 EPW，保留文件内署名。项目不打包站点目录或气象文件。
+[OneBuilding](https://climate.onebuilding.org/) 保留版权，未查到明确的再分发许可。
+再分发前请向提供方确认，并查阅[欧盟委员会再利用声明](https://commission.europa.eu/legal-notice_en)及第三方数据条款。
+项目 MIT 许可证适用于代码。合规计算应使用指定气象文件。
+
+### ERA5 合成备选
 
 `export_tmy_epw_weather` 则生成典型年：从多年 ERA5 记录（默认最近
 十个完整年份）中，用简化的 Sandia 风格 Finkelstein–Schafer 排序对
@@ -61,7 +91,7 @@ TMY3。每个月选中的来源年份会出现在返回结果中，也会写进�
 
 逐时历史数据、历史模拟和预报模拟使用当地标准时间的小时起点（ISO 8601，00:00–23:00）。
 摘要和完整结果均返回 `time_basis` 和 `utc_offset_seconds`，偏移量按请求起始年份固定。
-TMY 各来源年统一使用记录结束年的标准时差。直接从源码运行时，如系统缺少 IANA 时区库，请安装 `tzdata`。
+ERA5 TMY 各来源年统一使用记录结束年的标准时差。直接从源码运行时，如系统缺少 IANA 时区库，请安装 `tzdata`。
 例如温哥华以 2027 年为记录结束年时，早期月份也按 UTC−7 处理。实际年份导出采用起始年。
 返回结果和 EPW 注释均记录时区、偏移量、策略和年份。
 
@@ -80,7 +110,7 @@ EPW 仍使用小时终点（1–24）。
 
 ## 气象数据检查
 
-两种 EPW 导出均要求逐时时间戳连续、各列长度一致。空列、整列缺失、无效观测或缺少时次会在写入前终止导出。
+两种 ERA5 导出均要求逐时时间戳连续、各列长度一致。空列、整列缺失、无效观测或缺少时次会在写入前终止导出。
 零星缺测使用 EPW 缺失码，可查看 `quality.status` 和 `quality.missing_values`。
 TMY 候选月的四项评分变量必须每天完整，每月至少有两个合格年份，且各年站点信息和标准时差一致。
 度日数仅使用有效气温，使用前请对比 `temperature_coverage.valid_hours` 和 `expected_hours`。
@@ -97,7 +127,7 @@ TMY 候选月的四项评分变量必须每天完整，每月至少有两个合�
 
 ## EPW 导出设置
 
-两种导出工具的 `output_path` 只接受文件名，例如 `berlin-2024.epw`，不再接受绝对路径或子目录。
+三种 EPW 工具的 `output_path` 只接受文件名，例如 `berlin-2024.epw`，不再接受绝对路径或子目录。
 服务器返回实际保存路径。**通过 MCP 导出典型年或超过 31 天的实际年份数据时，必须指定 `output_path`。**
 不超过 31 天的实际年份区间可省略文件名，直接返回内容。超出天数限制的内联请求会在地理编码和下载之前被拒绝。
 直接通过 Python 调用仍可返回完整 EPW 文本。
@@ -209,7 +239,7 @@ python3 -m pytest tests/
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可，允许按署名要求进行商业再利用。
 展示数据时，请在旁边附上 [Open-Meteo](https://open-meteo.com/) 链接。
 分享时请保留来源署名、许可链接和修改说明，并注明后续修改。所有工具均返回
-`attribution`，两种 EPW 文件也将其写入 `COMMENTS 2`。
+`attribution`，两种 ERA5 导出文件也将其写入 `COMMENTS 2`。
 摘要会聚合数值，EPW 转换会调整单位和时间戳，典型年文件会组合不同月份的数据。
 
 - 历史数据和 EPW 使用 [ECMWF ERA5](https://doi.org/10.24381/cds.adbb2d47)，

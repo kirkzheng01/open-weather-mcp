@@ -50,7 +50,7 @@ def test_negotiation_and_lifecycle(version):
         assert all("annotations" not in t for t in tools)
     else:
         for tool in tools:
-            writes = tool["name"].startswith("export_")
+            writes = tool["name"] in {"export_epw_weather", "export_tmy_epw_weather", "download_tmy_epw"}
             assert tool["annotations"]["readOnlyHint"] is not writes
             assert tool["annotations"]["destructiveHint"] is writes
 

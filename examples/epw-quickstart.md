@@ -6,6 +6,9 @@ using ERA5 reanalysis from Open-Meteo. The included keyless API is
 [rate-limited and for non-commercial use](https://open-meteo.com/en/terms).
 Keep the credits in the EPW header when sharing the file.
 
+For typical years, start with [download_tmy_epw](../README.md#typical-year-downloads).
+The steps below cover actual-year exports.
+
 ## 1. Generate the file
 
 Through your MCP client, ask the agent:

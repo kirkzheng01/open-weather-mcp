@@ -39,6 +39,6 @@ def test_real_handshake_notification_and_tool_error():
     replies = [json.loads(line) for line in proc.stdout.splitlines()]
     assert len(replies) == 4
     results = {r["id"]: r["result"] for r in replies}
-    assert len(results[2]["tools"]) == 8
+    assert len(results[2]["tools"]) == 9
     assert results[3]["isError"] and "end_date" in results[3]["content"][0]["text"]
     assert results["alive"] == {}

@@ -9,7 +9,7 @@
 - Both EPW tools now accept a single `.epw` filename in `output_path`. Set
   `OPEN_WEATHER_MCP_EXPORT_DIR` on the server to change the default
   `~/weather` directory. Replacing an existing file requires `overwrite: true`.
-- All eight tools validate arguments before making weather requests.
+- All tools validate arguments before making weather requests.
   Supply either a location or a coordinate pair. Supply both dates for
   historical simulation. An incomplete date range now returns an error.
 - MCP clients must complete `initialize` and send `notifications/initialized`
@@ -17,6 +17,8 @@
 
 ### Weather data and exports
 
+- Add `download_tmy_epw` for on-demand OneBuilding station files with PVGIS
+  and synthetic ERA5 coverage fallbacks. No weather data is bundled.
 - Add an optional EnergyPlus integration test for actual-year and typical-year EPW exports.
 - Support Chinese city queries and preserve Chinese characters in example EPW filenames.
 - Tool results include source and license credits in `attribution`. Both EPW

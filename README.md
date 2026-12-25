@@ -11,7 +11,8 @@ building energy model actually consumes.
 Useful for any agent that needs weather: HVAC sizing, load estimation,
 solar analysis, or just "do I need a jacket".
 
-- **Data**: [Open-Meteo](https://open-meteo.com) — no key required for the rate-limited, non-commercial API
+- **Typical year downloads** via Climate.OneBuilding and PVGIS, with ERA5 fallback.
+- **Open-Meteo data**: [Open-Meteo](https://open-meteo.com) — no key required for the rate-limited, non-commercial API
   (forecast, ERA5 archive from 1940, CMIP6 climate projections).
 - **Runtime**: Python 3.10+ and stdio. Windows installs include `tzdata`.
 - **Plain-language locations**: pass a place name (`"San Jose, California"`,
@@ -31,6 +32,7 @@ solar analysis, or just "do I need a jacket".
 | `get_historical_weather` | ERA5 reanalysis for a date range (daily or hourly) |
 | `get_simulation_weather` | Hourly dry-bulb, humidity, dew point, wind, pressure, global/direct/diffuse solar, precipitation, cloud cover + heating/cooling degree-days |
 | `export_epw_weather` | A ready-to-load **EPW** file (8760 h, or 8784 h in leap years) for EnergyPlus / OpenStudio / DesignBuilder |
+| `download_tmy_epw` | Preferred TMY download by location. Nearest OneBuilding station, then PVGIS, then synthetic ERA5 |
 | `export_tmy_epw_weather` | A **TMY-style** typical-year EPW: most typical month of each calendar month selected from a multi-year ERA5 record (simplified Sandia-style Finkelstein–Schafer ranking, not TMY3) |
 | `get_climate_projection` | Downscaled CMIP6 daily data (1950–2050) for future-climate analysis |
 
@@ -45,6 +47,42 @@ requests for historical years, so an agent can hand simulation
 software a weather file for a site that has no TMY station nearby.
 (Actual-year data, not a TMY typical year; fields Open-Meteo lacks use
 EPW missing-value codes.)
+
+### Typical-year downloads
+
+Call `download_tmy_epw` with a filename and either a location or coordinates.
+
+```json
+{"location":"上海","output_path":"shanghai.epw","source":"auto"}
+```
+
+1. **onebuilding** searches the [Climate.OneBuilding regional TMYx catalogs](https://climate.onebuilding.org/sources/)
+   for the nearest station within 100 km by great-circle distance. At equal
+   distance the latest dated period wins. Check station elevation and local
+   terrain before using a nearby station as a proxy.
+2. **pvgis** requests an EPW at the coordinates from the
+   [European Commission JRC PVGIS 5.3 API](https://joint-research-centre.ec.europa.eu/photovoltaic-geographical-information-system-pvgis/getting-started-pvgis/api-non-interactive-service_en)
+   when no qualifying station is nearby.
+3. **era5** generates a clearly labelled synthetic grid year from the last
+   ten complete years when PVGIS reports no coverage. This uses the
+   Open-Meteo terms below. Use `export_tmy_epw_weather` to set custom years.
+
+Specify one of these source names to disable fallback. Network failures,
+rate limits and invalid files stop the request. Retry later or select a
+source explicitly. The result identifies the source, URL, requested coordinates,
+fallback reasons and, for station files, the distance, station ID and period.
+Coordinates are shared with PVGIS if queried. Place names use Open-Meteo
+geocoding. These services require no API key.
+
+Only the requested EPW is saved. Provider files retain their original bytes
+and credits. No station catalogs or weather files ship with this project.
+[OneBuilding](https://climate.onebuilding.org/) reserves rights. We found no
+explicit permission for redistribution. Check with the provider before
+redistributing. See also the [European Commission reuse notice](https://commission.europa.eu/legal-notice_en)
+and any third-party data terms. The project MIT license applies to code.
+Use a prescribed weather file for compliance.
+
+### Synthetic ERA5 fallback
 
 `export_tmy_epw_weather` builds the typical year instead: from a
 multi-year ERA5 record (default the last ten complete years) it selects
@@ -67,7 +105,7 @@ prescribed compliance weather file where your jurisdiction has one.
 Hourly history and both simulation modes use ISO 8601 hour starts in local
 standard time (00:00–23:00). Both detail modes report `time_basis` and
 `utc_offset_seconds`. The offset is fixed for the requested start year.
-TMY uses the final record year's standard offset across all source years.
+ERA5 TMY uses the final record year's standard offset across all source years.
 For example, with Vancouver's 2027 rules (UTC−7), even older source months
 use UTC−7. Actual-year exports use the start year. The response and EPW
 comments identify the time zone, offset, policy and year.
@@ -96,7 +134,7 @@ mean in degrees, or null when the directions cancel.
 
 ## Weather data checks
 
-Both EPW tools require consecutive hourly timestamps and aligned source columns.
+Both ERA5 export tools require consecutive hourly timestamps and aligned source columns.
 An empty or entirely missing column, an invalid measurement or a gap stops the
 export before writing. Individual nulls use EPW missing codes. Check
 `quality.status` and `quality.missing_values` for coverage of the exported rows.
@@ -132,7 +170,7 @@ to save a file.
 
 ## EPW export settings
 
-For both export tools, pass a filename such as `"output_path": "berlin-2024.epw"`.
+For all three EPW tools, pass a filename such as `"output_path": "berlin-2024.epw"`.
 Absolute paths and subdirectories are no longer accepted. The server returns the
 saved path. **MCP requires `output_path` for all TMY exports and actual-year
 exports longer than 31 days.** Shorter ranges (including 31 days) can omit
@@ -262,7 +300,7 @@ and integration with customer endpoints and an API key, which this version lacks
 commercial reuse with attribution. When displaying results, link to
 [Open-Meteo](https://open-meteo.com/) next to the data. When sharing, retain
 the source credits, license link and modification notices, and describe
-further changes. Each tool returns an `attribution` string. Both EPW exports
+further changes. Each tool returns an `attribution` string. Both ERA5 exports
 also carry it in `COMMENTS 2`. Summaries aggregate values, EPW conversion
 changes units and timestamps, and TMY files combine selected months.
 

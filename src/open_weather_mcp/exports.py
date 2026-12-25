@@ -49,7 +49,7 @@ def export_target(args: dict[str, Any]) -> Path | None:
     return target
 
 
-def finish_export(result: dict[str, Any], epw: str, target: Path | None,
+def finish_export(result: dict[str, Any], epw: str | bytes, target: Path | None,
                   *, overwrite: bool) -> dict[str, Any]:
     operation.checkpoint()
     if target is None:
@@ -64,7 +64,7 @@ def finish_export(result: dict[str, Any], epw: str, target: Path | None,
     tmp = tempfile.NamedTemporaryFile(dir=root, delete=False)
     try:
         with tmp:
-            tmp.write(epw.encode("utf-8"))
+            tmp.write(epw if isinstance(epw, bytes) else epw.encode("utf-8"))
         operation.checkpoint()
         if overwrite:
             os.replace(tmp.name, target)

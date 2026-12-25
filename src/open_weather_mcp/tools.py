@@ -6,13 +6,15 @@ Every tool accepts either a place name (``location``) or coordinates
 """
 from __future__ import annotations
 
+import calendar
 import math
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
 from typing import Any, Callable
 from urllib.error import HTTPError
 
-from . import client, operation
+from . import client, operation, stations
 from .epw import build_epw
 from .exports import export_target, finish_export
 from .validation import validate
@@ -536,10 +538,12 @@ def export_tmy_epw_weather(args: dict[str, Any]) -> dict[str, Any]:
     8760-hour EPW labelled with reference_year. The source year chosen
     for each month is returned and recorded in the EPW header.
     """
-    import calendar
-
     validate(args, SCHEMAS["export_tmy_epw_weather"])
-    target = export_target(args)
+    return _assemble_tmy(args, export_target(args))
+
+
+def _assemble_tmy(args: dict[str, Any], target: Path | None,
+                  location: tuple[float, float, str | None] | None = None) -> dict[str, Any]:
     end_year = int(args.get("end_year") or date.today().year - 1)
     start_year = int(args.get("start_year") or end_year - 9)
     if end_year >= date.today().year:
@@ -563,7 +567,7 @@ def export_tmy_epw_weather(args: dict[str, Any]) -> dict[str, Any]:
             )
         reference_year -= 1
 
-    lat, lon, name = _loc(args)
+    lat, lon, name = location or _loc(args)
     hourly: dict[str, list] = {}
     meta: dict[str, Any] = {}
     offset = 0.0
@@ -630,6 +634,40 @@ def export_tmy_epw_weather(args: dict[str, Any]) -> dict[str, Any]:
     result = finish_export(result, epw, target, overwrite=args.get("overwrite", False))
     operation.report(total, total)
     return result
+
+
+def download_tmy_epw(args: dict[str, Any]) -> dict[str, Any]:
+    """Only a coverage miss advances the automatic chain. Preserve provider bytes."""
+    validate(args, SCHEMAS["download_tmy_epw"])
+    target = export_target(args)
+    if target is None:
+        raise ValueError("Specify output_path for the downloaded EPW.")
+    lat, lon, name = _loc(args)
+    requested = args.get("source", "auto")
+    sources = ("onebuilding", "pvgis", "era5") if requested == "auto" else (requested,)
+    reasons = []
+    for source in sources:
+        operation.checkpoint()
+        if source == "era5":
+            result = _assemble_tmy(args, target, (lat, lon, name))
+            result.update(source="era5", source_url=client.ARCHIVE_URL,
+                          source_type="Synthetic ERA5 grid fallback (simplified Sandia-style)")
+        else:
+            try:
+                raw, info = stations.download(lat, lon, source)
+            except stations.NoCoverage as exc:
+                if requested != "auto":
+                    raise
+                reasons.append(str(exc))
+                continue
+            if name:
+                info["attribution"] += f" {_PLACE_CREDIT} via {_API_CREDIT}"
+            info["source_type"] = "Station TMYx" if source == "onebuilding" else "PVGIS coordinate TMY"
+            info["resolved_location"] = name
+            result = finish_export(info, raw, target, overwrite=args.get("overwrite", False))
+        return {**result, "requested_latitude": lat, "requested_longitude": lon,
+                "fallback_reasons": reasons}
+    raise stations.NoCoverage("No TMY source available.")
 
 
 def get_climate_projection(args: dict[str, Any]) -> dict[str, Any]:
@@ -741,7 +779,7 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "export_tmy_epw_weather",
-        "description": "Generate a TMY (typical meteorological year) EPW weather file for "
+        "description": "Synthetic ERA5 fallback. Prefer download_tmy_epw for station files. Generate a TMY EPW for "
                        "building energy simulation (EnergyPlus, OpenStudio, DesignBuilder): "
                        "the most typical occurrence of each calendar month is selected from "
                        "a multi-year ERA5 record with a simplified Sandia-style "
@@ -769,6 +807,20 @@ TOOLS: list[dict[str, Any]] = [
             "detail": DETAIL_PROP,
         }, "required": ["start_date", "end_date"]},
         "handler": get_climate_projection,
+    },
+    {
+        "name": "download_tmy_epw",
+        "description": "Preferred typical-year EPW for a place or coordinates. Download the nearest "
+                       "Climate.OneBuilding station within 100 km, then PVGIS for the coordinates "
+                       "if too far, then a synthetic ERA5 fallback if PVGIS lacks coverage. "
+                       "Returns source, location, fallback reasons and saved path.",
+        "inputSchema": {"type": "object", "properties": {
+            **LOCATION_PROPS,
+            "source": {"type": "string", "enum": ["auto", "onebuilding", "pvgis", "era5"],
+                       "default": "auto", "description": "Choose one source to disable automatic fallback."},
+            **EXPORT_PROPS,
+        }, "required": ["output_path"]},
+        "handler": download_tmy_epw,
     },
 ]
 
