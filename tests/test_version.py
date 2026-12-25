@@ -17,3 +17,14 @@ def test_version_matches_changelog_and_clients():
                    "clientInfo": {"name": "version-check", "version": "1"}},
     })
     assert response["result"]["serverInfo"]["version"] == __version__
+
+
+def test_pypi_readme_has_one_registry_identity_and_portable_links():
+    import re
+
+    readme = (Path(__file__).resolve().parents[1] / "README.md").read_text(encoding="utf-8")
+    assert readme.count("mcp-name:") == 1
+    assert "<!-- mcp-name: io.github.kirkzheng01/open-weather-mcp -->" in readme.splitlines()
+    # PyPI does not resolve repository-relative Markdown links.
+    for target in re.findall(r"\]\(([^)]+)\)", readme):
+        assert target.startswith(("https://", "#", "mailto:")), target

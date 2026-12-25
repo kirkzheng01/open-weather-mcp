@@ -1,8 +1,10 @@
 # open-weather-mcp
 
-English | [简体中文](README.zh-CN.md)
+<!-- mcp-name: io.github.kirkzheng01/open-weather-mcp -->
 
-[Changelog](CHANGELOG.md) · [Draft v0.2.0 release notes](docs/releases/v0.2.0.md)
+English | [简体中文](https://github.com/kirkzheng01/open-weather-mcp/blob/main/README.zh-CN.md)
+
+[Changelog](https://github.com/kirkzheng01/open-weather-mcp/blob/main/CHANGELOG.md) · [Draft v0.2.0 release notes](https://github.com/kirkzheng01/open-weather-mcp/blob/main/docs/releases/v0.2.0.md)
 
 Open-source weather data MCP server for AI agents — current conditions,
 forecasts, historical climate data, and hourly weather in the variables a
@@ -256,12 +258,12 @@ reason when available. File publication is never retried automatically.
 
 ## Examples
 
-- [`examples/epw-quickstart.md`](examples/epw-quickstart.md) — generate an
+- [`examples/epw-quickstart.md`](https://github.com/kirkzheng01/open-weather-mcp/blob/main/examples/epw-quickstart.md) — generate an
   EPW for any site and load it in EnergyPlus / OpenStudio / DesignBuilder,
   including actual-year vs. TMY guidance.
-- [`examples/export_epw.py`](examples/export_epw.py) — the same export as a
+- [`examples/export_epw.py`](https://github.com/kirkzheng01/open-weather-mcp/blob/main/examples/export_epw.py) — the same export as a
   plain script, no MCP client needed.
-- [`examples/export_tmy.py`](examples/export_tmy.py) — TMY typical-year
+- [`examples/export_tmy.py`](https://github.com/kirkzheng01/open-weather-mcp/blob/main/examples/export_tmy.py) — TMY typical-year
   EPW as a plain script, printing the source year chosen for each month.
 
 ## Development
@@ -287,7 +289,7 @@ representativeness of the selected weather outside their scope.
 
 ## License
 
-The [MIT license](LICENSE) covers this project's code. Keep its copyright
+The [MIT license](https://github.com/kirkzheng01/open-weather-mcp/blob/main/LICENSE) covers this project's code. Keep its copyright
 and permission notice when redistributing copies or substantial portions.
 
 The server calls Open-Meteo's **non-commercial, rate-limited free API**.

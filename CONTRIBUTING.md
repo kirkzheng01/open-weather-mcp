@@ -27,3 +27,28 @@ for the rate-limited, non-commercial free API).
 
 Small, focused PRs are easiest to review. Describe what changed and how
 you verified it (test output or a live tool call).
+
+## Preparing a release
+
+Keep the changelog unreleased until the owner approves a release. Build from
+a clean checkout of the reviewed commit. Use a fresh output directory to
+avoid mixing versions.
+
+```bash
+python -m pytest -q
+python -m build --outdir dist
+python -m twine check --strict dist/*
+```
+
+Install the wheel and source distribution separately in clean environments.
+From outside the checkout, run the installed `open-weather-mcp` command,
+initialize the session and check `tools/list`. Check that both distributions
+contain the MIT license and the README ownership marker in their long
+descriptions. Exclude credentials, weather data and station catalogs.
+
+Building does not authorize tagging or publishing. After owner approval and
+publication, verify the package version, hashes and description on production
+PyPI before submitting any [MCP Registry metadata](https://modelcontextprotocol.io/registry/package-types#pypi-packages).
+Use GitHub authentication for `io.github.kirkzheng01/open-weather-mcp` and
+match that name exactly to the published `mcp-name:` marker. The registry
+is in preview. Recheck its requirements before the first submission.
