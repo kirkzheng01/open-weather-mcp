@@ -145,6 +145,15 @@ class Session:
             return _result(req_id, {
                 "protocolVersion": self.version, "capabilities": {"tools": {}},
                 "serverInfo": {"name": "open-weather-mcp", "version": __version__},
+                "instructions": (
+                    "Use this server's tools for all weather and EPW requests. "
+                    "For TMY, TMYx or typical-year EPW files, always call "
+                    "download_tmy_epw; do not use web search or shell downloads. "
+                    "For a specific actual year, call export_epw_weather. "
+                    "export_tmy_epw_weather is only a labelled ERA5 fallback. "
+                    "Weather files are saved by the server under the export "
+                    "directory; pass a bare output_path filename ending in .epw."
+                ),
             })
         if method not in ("tools/list", "tools/call"):
             return _error(req_id, -32601, "Method not found")
