@@ -4,7 +4,7 @@
 
 English | [简体中文](https://github.com/kirkzheng01/open-weather-mcp/blob/main/README.zh-CN.md)
 
-[Changelog](https://github.com/kirkzheng01/open-weather-mcp/blob/main/CHANGELOG.md) · [v0.2.0 release notes](https://github.com/kirkzheng01/open-weather-mcp/blob/main/docs/releases/v0.2.0.md)
+[Changelog](https://github.com/kirkzheng01/open-weather-mcp/blob/main/CHANGELOG.md) · [v0.2.1 release notes](https://github.com/kirkzheng01/open-weather-mcp/blob/main/docs/releases/v0.2.1.md)
 
 Open-source weather data MCP server for AI agents — current conditions,
 forecasts, historical climate data, and hourly weather in the variables a

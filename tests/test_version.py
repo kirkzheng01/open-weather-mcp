@@ -58,3 +58,11 @@ def test_registry_matches_package_version_and_pypi_ownership():
     assert package["identifier"] == "epw-weather-mcp"
     assert package["version"] == __version__
     assert package["transport"]["type"] == "stdio"
+
+
+def test_current_release_notes_are_linked():
+    root = Path(__file__).resolve().parents[1]
+    notes = f"docs/releases/v{__version__}.md"
+    assert (root / notes).is_file()
+    for filename in ("README.md", "README.zh-CN.md"):
+        assert notes in (root / filename).read_text(encoding="utf-8")

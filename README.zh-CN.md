@@ -2,7 +2,7 @@
 
 [English](README.md) | 简体中文
 
-[更新日志](CHANGELOG.md) · [v0.2.0 发布说明（英文）](docs/releases/v0.2.0.md)
+[更新日志](CHANGELOG.md) · [v0.2.1 发布说明（英文）](docs/releases/v0.2.1.md)
 
 面向 AI 智能体的开源天气数据 MCP 服务器——实时天气、预报、历史气候数据，
 以及建筑能耗模型真正需要的逐时气象变量。
