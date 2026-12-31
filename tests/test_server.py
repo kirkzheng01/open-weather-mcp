@@ -14,6 +14,8 @@ def initialized_session():
         "protocolVersion": "2025-11-25", "capabilities": {},
         "clientInfo": {"name": "pytest", "version": "1"}}})
     assert init["result"]["serverInfo"]["name"] == "open-weather-mcp"
+    assert "download_tmy_epw" in init["result"]["instructions"]
+    assert "do not use web search or shell downloads" in init["result"]["instructions"]
     assert handle({"jsonrpc": "2.0", "method": "notifications/initialized"}) is None
     return handle
 
